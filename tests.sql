@@ -10,10 +10,11 @@
 -- Part 3: valid changes that SHOULD SUCCEED, run inside a transaction
 --         that is rolled back at the end so the sample data is unchanged.
 -- Test rows use ids in the 900s so they never clash with the sample data.
+-- helped brainstrom with AI 
 
-\echo '================ PART 1: invalid changes (each should ERROR) ================'
+\echo 'PART 1: invalid changes (Error expected)'
 
--- ---------- CHECK constraints ----------
+-- CHECK constraints 
 \echo 'T1  CHECK: negative pantry quantity'
 INSERT INTO pantry (item_id, quantity, purchase_date, expiry_date, price, user_id, ingredient_id, store_id)
 VALUES (901, -50, CURRENT_DATE, CURRENT_DATE + 5, 1.99, 1, 5, 1);
@@ -47,7 +48,7 @@ INSERT INTO plans_meals (user_id, recipe_id, planned_date, meal_type) VALUES (2,
 \echo 'T10 CHECK: rating outside 1-5'
 UPDATE cooks_rates SET rating = 6 WHERE user_id = 1 AND recipe_id = 1;
 
--- ---------- NOT NULL ----------
+-- Not null
 \echo 'T11 NOT NULL: recipe with no cuisine (Belongs To is mandatory)'
 INSERT INTO recipe (recipe_id, name, instructions, prep_minutes, servings, is_vegetarian, cuisine_id, creator_id)
 VALUES (901, 'Mystery Dish', 'Cook it.', 10, 1, FALSE, NULL, 1);
@@ -63,7 +64,7 @@ VALUES (904, 100, CURRENT_DATE, CURRENT_DATE + 5, 1.99, NULL, 5, 1);
 \echo 'T14 NOT NULL: primary key value missing'
 INSERT INTO cuisine (cuisine_id, name) VALUES (NULL, 'Thai');
 
--- ---------- UNIQUE / alternate keys ----------
+-- unique/alternate keys
 \echo 'T15 UNIQUE: duplicate user email'
 INSERT INTO users (user_id, name, email, is_vegetarian) VALUES (901, 'Alex Copy', 'alex.kim@example.edu', FALSE);
 
@@ -76,7 +77,7 @@ INSERT INTO ingredient (ingredient_id, name, category, is_common, amount_g) VALU
 \echo 'T18 UNIQUE: duplicate store (same name AND address)'
 INSERT INTO store (store_id, name, address) VALUES (901, 'Costco', '400 Iowa Ave, Riverside, CA');
 
--- ---------- PRIMARY KEYS ----------
+-- primary keys
 \echo 'T19 PRIMARY KEY: reuse an existing user id'
 INSERT INTO users (user_id, name, email, is_vegetarian) VALUES (1, 'New Person', 'new.person@example.edu', FALSE);
 
@@ -89,7 +90,7 @@ INSERT INTO cooks_rates (user_id, recipe_id, rating, cooked_date) VALUES (1, 1, 
 \echo 'T22 PRIMARY KEY: identical meal plan entry'
 INSERT INTO plans_meals (user_id, recipe_id, planned_date, meal_type) VALUES (1, 2, CURRENT_DATE + 1, 'dinner');
 
--- ---------- FOREIGN KEYS ----------
+-- foreign keys
 \echo 'T23 FOREIGN KEY: pantry item for an ingredient that does not exist'
 INSERT INTO pantry (item_id, quantity, purchase_date, expiry_date, price, user_id, ingredient_id, store_id)
 VALUES (905, 100, CURRENT_DATE, CURRENT_DATE + 5, 1.99, 1, 999, 1);
@@ -108,7 +109,7 @@ DELETE FROM users WHERE user_id = 1;
 
 
 \echo ''
-\echo '================ PART 2: business-rule views (each should return 0 rows) ================'
+\echo 'PART 2: business-rule views (return 0)'
 
 \echo 'R1  No vegetarian recipe uses meat or seafood'
 SELECT * FROM veg_rule_violations;
@@ -118,7 +119,7 @@ SELECT * FROM recipes_without_ingredients;
 
 
 \echo ''
-\echo '================ PART 3: valid changes (each should SUCCEED) ================'
+\echo 'PART 3: valid changes (passing tests)'
 BEGIN;
 
 \echo 'V1  A new recipe with its ingredients is accepted'
@@ -140,7 +141,7 @@ SELECT COUNT(*) AS batches_with_no_store FROM pantry WHERE store_id IS NULL;
 
 \echo 'V5  ON DELETE CASCADE: delete user 6 (Taylor); their pantry batch goes too'
 SELECT COUNT(*) AS taylor_pantry_before FROM pantry WHERE user_id = 6;
-DELETE FROM recipe WHERE recipe_id = 100;   -- Taylor created it; NO ACTION would block the delete
+DELETE FROM recipe WHERE recipe_id = 100;  
 DELETE FROM users WHERE user_id = 6;
 SELECT COUNT(*) AS taylor_pantry_after FROM pantry WHERE user_id = 6;
 
@@ -162,8 +163,5 @@ SELECT * FROM recipes_without_ingredients;
 ROLLBACK;
 
 \echo ''
-\echo 'Row counts after the tests (should match the sample data: 6, 12, 37, 5):'
-SELECT (SELECT COUNT(*) FROM users)  AS users,
-       (SELECT COUNT(*) FROM recipe) AS recipes,
-       (SELECT COUNT(*) FROM pantry) AS pantry_items,
-       (SELECT COUNT(*) FROM store)  AS stores;
+\echo 'Row counts post tests:'
+SELECT (SELECT COUNT(*) FROM users)  AS users, (SELECT COUNT(*) FROM recipe) AS recipes, (SELECT COUNT(*) FROM pantry) AS pantry_items, (SELECT COUNT(*) FROM store)  AS stores;
